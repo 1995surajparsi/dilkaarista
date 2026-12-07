@@ -112,6 +112,11 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/child-safety" className="hover:text-amber-400 transition-colors">
+                  Child Safety Standards (CSAE)
+                </Link>
+              </li>
+              <li>
                 <Link href="/delete-account" className="hover:text-amber-400 transition-colors">
                   Account &amp; Data Deletion
                 </Link>
