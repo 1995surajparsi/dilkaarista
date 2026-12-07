@@ -97,6 +97,11 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/trader-terms" className="hover:text-amber-400 transition-colors">
+                  Trader Status Terms
+                </Link>
+              </li>
+              <li>
                 <Link href="/privacy-policy#grievance" className="hover:text-amber-400 transition-colors">
                   Grievance Officer (IT Act)
                 </Link>

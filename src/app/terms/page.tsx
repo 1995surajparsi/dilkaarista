@@ -1,7 +1,8 @@
 import React from 'react';
+import Link from 'next/link';
 import Navbar from '../../components/Navbar';
 import Footer from '../../components/Footer';
-import { FileText, ShieldAlert, CheckCircle2 } from 'lucide-react';
+import { FileText, Building2, Trash2 } from 'lucide-react';
 
 export const metadata = {
   title: 'Terms of Service | Dil Kaa Rista Matrimonial Platform',
@@ -68,6 +69,31 @@ export default function TermsPage() {
             <p>
               While Dil Kaa Rista conducts mobile OTP verification and human moderation checks, families and candidates are strongly encouraged to conduct independent background verifications prior to entering into matrimonial commitments.
             </p>
+          </section>
+
+          <section id="trader-status" className="space-y-3 pt-4 border-t border-gray-100">
+            <h2 className="text-xl font-bold font-serif text-gray-950">
+              6. Trader Status, Commercial Billing &amp; Consumer Rights
+            </h2>
+            <p>
+              Dil Kaa Rista (<code className="text-xs bg-amber-100/80 px-1.5 py-0.5 rounded">com.dilkaarista.app</code>) operates as a verified commercial <strong>Trader</strong> offering digital matrimonial matchmaking services and optional paid membership plans. Full trader identification, Google Play billing disclosures, cancellation &amp; refund policies, EU Digital Services Act (DSA) notice-and-action procedures, and consumer dispute rights are published in our dedicated Trader Terms of Service.
+            </p>
+            <div className="pt-2 flex flex-wrap gap-3">
+              <Link
+                href="/trader-terms"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 text-sm font-bold hover:bg-amber-100 transition-colors"
+              >
+                <Building2 className="w-4 h-4" />
+                View Trader Status Terms of Service &rarr;
+              </Link>
+              <Link
+                href="/delete-account"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-red-50 text-red-700 border border-red-200 text-sm font-bold hover:bg-red-100 transition-colors"
+              >
+                <Trash2 className="w-4 h-4" />
+                Account &amp; Data Deletion
+              </Link>
+            </div>
           </section>
         </div>
       </main>
