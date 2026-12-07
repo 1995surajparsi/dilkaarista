@@ -167,12 +167,24 @@ export default function PrivacyPolicyPage() {
                 <strong>Profile Modification:</strong> You may edit, update, or hide your profile at any time directly through the app settings.
               </li>
               <li>
-                <strong>Permanent Account Deletion:</strong> If you have found your life partner or choose to withdraw your profile, you can permanently delete your account directly inside the app under <em>Profile &gt; Settings &gt; Delete Account</em>, or by submitting an email request to <span className="text-amber-700 font-semibold">support@dilkaarista.com</span>.
+                <strong>Permanent Account &amp; Data Deletion:</strong> If you have found your life partner or choose to withdraw your profile, you can permanently delete your account or submit a data deletion request anytime at our dedicated{' '}
+                <Link href="/delete-account" className="text-amber-700 font-semibold underline hover:text-amber-800">
+                  Account &amp; Data Deletion Portal
+                </Link>
+                , or by emailing <span className="text-amber-700 font-semibold">support@dilkaarista.com</span>.
               </li>
               <li>
-                Upon deletion, all your uploaded photos, private chats, bio, and candidate parameters are purged permanently from our active servers within 14 calendar days.
+                Instant self-service deletion removes your profile, uploaded photos, private chats, match requests, and login credentials immediately; manual requests are permanently purged within 7 calendar days.
               </li>
             </ul>
+            <div className="pt-2">
+              <Link
+                href="/delete-account"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-red-50 text-red-700 border border-red-200 text-sm font-bold hover:bg-red-100 transition-colors"
+              >
+                Request Account or Data Deletion &rarr;
+              </Link>
+            </div>
           </section>
 
           {/* Section 8 */}

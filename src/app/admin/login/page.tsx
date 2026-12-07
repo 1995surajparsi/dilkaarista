@@ -15,6 +15,14 @@ export default function AdminLoginPage() {
   const [showPasskey, setShowPasskey] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [showForgotModal, setShowForgotModal] = useState(false);
+  const [resetStep, setResetStep] = useState<'phone' | 'otp'>('phone');
+  const [resetPhone, setResetPhone] = useState('');
+  const [resetEmail, setResetEmail] = useState('');
+  const [resetOtp, setResetOtp] = useState('');
+  const [resetNewPass, setResetNewPass] = useState('');
+  const [resetConfirmPass, setResetConfirmPass] = useState('');
+  const [resetStatus, setResetStatus] = useState<{ type: 'idle' | 'sending' | 'success' | 'error'; text?: string }>({ type: 'idle' });
 
   useEffect(() => {
     // If already authenticated, redirect to dashboard
@@ -108,6 +116,85 @@ export default function AdminLoginPage() {
     setPasskey('DilKaaRista@Admin2026');
   };
 
+  const handleSendResetOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanPhone = resetPhone.replace(/[^0-9]/g, '');
+    if (!/^[6-9]\d{9}$/.test(cleanPhone)) {
+      setResetStatus({ type: 'error', text: 'Please enter a valid 10-digit Indian mobile number.' });
+      return;
+    }
+
+    setResetStatus({ type: 'sending' });
+    try {
+      const res = await fetch('/api/otp/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: cleanPhone }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.success) {
+        setResetStatus({ type: 'error', text: data?.error || 'Failed to send SMS OTP.' });
+      } else {
+        setResetStep('otp');
+        setResetStatus({
+          type: 'success',
+          text: `6-digit SMS OTP sent to +91 ${cleanPhone}. Enter it below to set your new password.`,
+        });
+      }
+    } catch (err: any) {
+      setResetStatus({ type: 'error', text: err?.message || 'Failed to send SMS OTP.' });
+    }
+  };
+
+  const handleVerifyResetOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanPhone = resetPhone.replace(/[^0-9]/g, '');
+    const cleanOtp = resetOtp.replace(/[^0-9]/g, '');
+    const p1 = resetNewPass.trim();
+    const p2 = resetConfirmPass.trim();
+
+    if (cleanOtp.length !== 6) {
+      setResetStatus({ type: 'error', text: 'Please enter the 6-digit SMS OTP.' });
+      return;
+    }
+    if (p1.length < 6) {
+      setResetStatus({ type: 'error', text: 'New password must be at least 6 characters.' });
+      return;
+    }
+    if (p1 !== p2) {
+      setResetStatus({ type: 'error', text: 'Passwords do not match.' });
+      return;
+    }
+
+    setResetStatus({ type: 'sending' });
+    try {
+      const res = await fetch('/api/otp/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          phone: cleanPhone,
+          otp: cleanOtp,
+          newPassword: p1,
+          email: resetEmail.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.success) {
+        setResetStatus({ type: 'error', text: data?.error || 'Invalid or expired OTP.' });
+        return;
+      }
+      setResetStatus({
+        type: 'success',
+        text: 'Password updated successfully via Mobile OTP! Close this window and sign in.',
+      });
+      setResetOtp('');
+      setResetNewPass('');
+      setResetConfirmPass('');
+    } catch (err: any) {
+      setResetStatus({ type: 'error', text: err?.message || 'Failed to reset password.' });
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gray-950 flex flex-col justify-center py-12 sm:px-6 lg:px-8 relative overflow-hidden">
       {/* Background Ambience */}
@@ -175,9 +262,27 @@ export default function AdminLoginPage() {
 
             {/* Passkey */}
             <div>
-              <label className="block text-xs font-bold text-gray-300 uppercase tracking-wider mb-2">
-                Security Passkey
-              </label>
+              <div className="flex items-center justify-between mb-2">
+                <label className="block text-xs font-bold text-gray-300 uppercase tracking-wider">
+                  Security Passkey
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setResetPhone('');
+                    setResetEmail(email);
+                    setResetStep('phone');
+                    setResetOtp('');
+                    setResetNewPass('');
+                    setResetConfirmPass('');
+                    setResetStatus({ type: 'idle' });
+                    setShowForgotModal(true);
+                  }}
+                  className="text-xs font-bold text-amber-400 hover:text-amber-300 cursor-pointer"
+                >
+                  Forgot Password?
+                </button>
+              </div>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
                   <KeyRound className="w-4 h-4" />
@@ -254,6 +359,128 @@ export default function AdminLoginPage() {
           </div>
         </div>
       </div>
+
+      {/* Forgot Password Mobile OTP Modal */}
+      {showForgotModal && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-gray-900 border border-gray-800 rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+            <h3 className="text-lg font-bold text-white">
+              {resetStep === 'phone' ? 'Reset via Mobile OTP' : 'Enter SMS OTP & New Password'}
+            </h3>
+            <p className="text-xs text-gray-400">
+              {resetStep === 'phone'
+                ? 'Enter your 10-digit Indian mobile number to receive a 6-digit OTP via SMS.'
+                : `Enter the 6-digit SMS OTP sent to +91 ${resetPhone.replace(/[^0-9]/g, '')} and choose your new password.`}
+            </p>
+
+            {resetStatus.type === 'error' && (
+              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs">
+                {resetStatus.text}
+              </div>
+            )}
+            {resetStatus.type === 'success' && (
+              <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs">
+                {resetStatus.text}
+              </div>
+            )}
+
+            {resetStep === 'phone' ? (
+              <form onSubmit={handleSendResetOtp} className="space-y-3">
+                <div className="flex items-center gap-2 bg-gray-800 border border-gray-700 rounded-xl px-3">
+                  <span className="text-xs font-bold text-amber-400 shrink-0">🇮🇳 +91</span>
+                  <input
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={10}
+                    value={resetPhone}
+                    onChange={(e) => setResetPhone(e.target.value)}
+                    placeholder="9876543210"
+                    className="w-full py-3 bg-transparent text-sm text-white placeholder-gray-500 focus:outline-hidden"
+                    required
+                  />
+                </div>
+                <input
+                  type="email"
+                  value={resetEmail}
+                  onChange={(e) => setResetEmail(e.target.value)}
+                  placeholder="Registered email (optional if phone is linked)"
+                  className="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-xl text-sm text-white placeholder-gray-500 focus:outline-hidden focus:ring-2 focus:ring-amber-500"
+                />
+                <div className="flex justify-end gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setShowForgotModal(false)}
+                    className="px-4 py-2 rounded-xl bg-gray-800 hover:bg-gray-700 text-gray-300 text-xs font-bold cursor-pointer"
+                  >
+                    Close
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={resetStatus.type === 'sending'}
+                    className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-gray-950 text-xs font-bold cursor-pointer disabled:opacity-50"
+                  >
+                    {resetStatus.type === 'sending' ? 'Sending...' : 'Send SMS OTP'}
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <form onSubmit={handleVerifyResetOtp} className="space-y-3">
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={resetOtp}
+                  onChange={(e) => setResetOtp(e.target.value)}
+                  placeholder="Enter 6-digit SMS OTP"
+                  className="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-xl text-sm font-mono tracking-widest text-white placeholder-gray-500 focus:outline-hidden focus:ring-2 focus:ring-amber-500"
+                  required
+                />
+                <input
+                  type="password"
+                  value={resetNewPass}
+                  onChange={(e) => setResetNewPass(e.target.value)}
+                  placeholder="New password (min 6 chars)"
+                  className="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-xl text-sm text-white placeholder-gray-500 focus:outline-hidden focus:ring-2 focus:ring-amber-500"
+                  required
+                />
+                <input
+                  type="password"
+                  value={resetConfirmPass}
+                  onChange={(e) => setResetConfirmPass(e.target.value)}
+                  placeholder="Confirm new password"
+                  className="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-xl text-sm text-white placeholder-gray-500 focus:outline-hidden focus:ring-2 focus:ring-amber-500"
+                  required
+                />
+                <div className="flex justify-between items-center pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setResetStep('phone')}
+                    className="text-xs text-gray-400 hover:text-white cursor-pointer"
+                  >
+                    &larr; Change Number
+                  </button>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowForgotModal(false)}
+                      className="px-4 py-2 rounded-xl bg-gray-800 hover:bg-gray-700 text-gray-300 text-xs font-bold cursor-pointer"
+                    >
+                      Close
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={resetStatus.type === 'sending'}
+                      className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-gray-950 text-xs font-bold cursor-pointer disabled:opacity-50"
+                    >
+                      {resetStatus.type === 'sending' ? 'Updating...' : 'Reset Password'}
+                    </button>
+                  </div>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

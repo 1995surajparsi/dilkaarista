@@ -176,7 +176,7 @@ export default function AdminDashboardPage() {
     const savedKey =
       localStorage.getItem('dkr_custom_supabase_key') ||
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-      'sb_secret_4xqPB2ah4ndhfyl7fiTh6A_Ai42fW3U';
+      'sb_publishable_ZQkNEk_Y8dF21UzPCmsmig_xh0lPz9D';
     setCustomUrl(savedUrl);
     setCustomKey(savedKey);
 
@@ -283,7 +283,7 @@ export default function AdminDashboardPage() {
       occupation: 'State Informatics Officer',
       isVerified: true,
       kycStatus: 'approved',
-      photoUrl: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=600&q=80',
+      photoUrl: '',
       registeredDate: 'Just now',
       aboutMe: 'Civil Services aspirant and heritage enthusiast from Assam.',
       maritalStatus: 'Never Married',
@@ -320,7 +320,7 @@ export default function AdminDashboardPage() {
   const handleResetDefaultSupabase = async () => {
     resetSupabaseClient();
     const defaultUrl = 'https://qilkmbiakqwxrklpwkzm.supabase.co';
-    const defaultKey = 'sb_secret_4xqPB2ah4ndhfyl7fiTh6A_Ai42fW3U';
+    const defaultKey = 'sb_publishable_ZQkNEk_Y8dF21UzPCmsmig_xh0lPz9D';
     setCustomUrl(defaultUrl);
     setCustomKey(defaultKey);
     showToast('Reset to default repository Supabase project.');
@@ -818,14 +818,20 @@ export default function AdminDashboardPage() {
                     {candidates.slice(0, 6).map((c) => (
                       <div key={c.id} className="py-3 flex items-center justify-between text-xs">
                         <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-full overflow-hidden bg-gray-800 shrink-0 border border-gray-700">
-                            <Image
-                              src={c.photoUrl}
-                              alt={c.fullName}
-                              width={40}
-                              height={40}
-                              className="object-cover w-full h-full"
-                            />
+                          <div className="w-10 h-10 rounded-full overflow-hidden bg-gray-800 shrink-0 border border-gray-700 flex items-center justify-center">
+                            {c.photoUrl ? (
+                              <Image
+                                src={c.photoUrl}
+                                alt={c.fullName}
+                                width={40}
+                                height={40}
+                                className="object-cover w-full h-full"
+                              />
+                            ) : (
+                              <span className="text-xs font-extrabold text-amber-400">
+                                {c.fullName.charAt(0).toUpperCase()}
+                              </span>
+                            )}
                           </div>
                           <div>
                             <div className="font-bold text-white flex items-center gap-1.5">
@@ -1071,14 +1077,20 @@ export default function AdminDashboardPage() {
                           {/* Candidate Identity */}
                           <td className="py-3.5 px-4">
                             <div className="flex items-center gap-3">
-                              <div className="w-10 h-10 rounded-full overflow-hidden bg-gray-800 border border-gray-700 shrink-0">
-                                <Image
-                                  src={c.photoUrl}
-                                  alt={c.fullName}
-                                  width={40}
-                                  height={40}
-                                  className="object-cover w-full h-full"
-                                />
+                              <div className="w-10 h-10 rounded-full overflow-hidden bg-gray-800 border border-gray-700 shrink-0 flex items-center justify-center">
+                                {c.photoUrl ? (
+                                  <Image
+                                    src={c.photoUrl}
+                                    alt={c.fullName}
+                                    width={40}
+                                    height={40}
+                                    className="object-cover w-full h-full"
+                                  />
+                                ) : (
+                                  <span className="text-xs font-extrabold text-amber-400">
+                                    {c.fullName.charAt(0).toUpperCase()}
+                                  </span>
+                                )}
                               </div>
                               <div>
                                 <div className="font-bold text-white text-sm flex items-center gap-1.5">
@@ -1379,14 +1391,20 @@ export default function AdminDashboardPage() {
                     className="bg-gray-900 border border-gray-800 rounded-2xl p-5 space-y-4 hover:border-gray-700 transition-colors"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="w-14 h-14 rounded-full overflow-hidden bg-gray-800 border border-gray-700 shrink-0">
-                        <Image
-                          src={c.photoUrl}
-                          alt={c.fullName}
-                          width={56}
-                          height={56}
-                          className="object-cover w-full h-full"
-                        />
+                      <div className="w-14 h-14 rounded-full overflow-hidden bg-gray-800 border border-gray-700 shrink-0 flex items-center justify-center">
+                        {c.photoUrl ? (
+                          <Image
+                            src={c.photoUrl}
+                            alt={c.fullName}
+                            width={56}
+                            height={56}
+                            className="object-cover w-full h-full"
+                          />
+                        ) : (
+                          <span className="text-base font-extrabold text-amber-400">
+                            {c.fullName.charAt(0).toUpperCase()}
+                          </span>
+                        )}
                       </div>
                       <div>
                         <h4 className="font-bold text-white text-sm flex items-center gap-1.5">
@@ -1719,14 +1737,20 @@ export default function AdminDashboardPage() {
             </div>
 
             <div className="flex items-center gap-4">
-              <div className="w-16 h-16 rounded-full overflow-hidden bg-gray-800 shrink-0 border border-amber-500/40">
-                <Image
-                  src={selectedCandidate.photoUrl}
-                  alt={selectedCandidate.fullName}
-                  width={64}
-                  height={64}
-                  className="object-cover w-full h-full"
-                />
+              <div className="w-16 h-16 rounded-full overflow-hidden bg-gray-800 shrink-0 border border-amber-500/40 flex items-center justify-center">
+                {selectedCandidate.photoUrl ? (
+                  <Image
+                    src={selectedCandidate.photoUrl}
+                    alt={selectedCandidate.fullName}
+                    width={64}
+                    height={64}
+                    className="object-cover w-full h-full"
+                  />
+                ) : (
+                  <span className="text-xl font-extrabold text-amber-400">
+                    {selectedCandidate.fullName.charAt(0).toUpperCase()}
+                  </span>
+                )}
               </div>
               <div>
                 <h4 className="text-lg font-bold text-white flex items-center gap-2">

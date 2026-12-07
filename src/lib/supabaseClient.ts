@@ -2,7 +2,8 @@ import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { AdminCandidate, AdminMessage, AdminMatchRequest } from '@/data/mockAdminData';
 
 const DEFAULT_SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://qilkmbiakqwxrklpwkzm.supabase.co';
-const DEFAULT_SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'sb_secret_4xqPB2ah4ndhfyl7fiTh6A_Ai42fW3U';
+const DEFAULT_SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_ZQkNEk_Y8dF21UzPCmsmig_xh0lPz9D';
+const REVOKED_LEGACY_KEY = 'sb_secret_4xqPB2ah4ndhfyl7fiTh6A_Ai42fW3U';
 
 let cachedClient: SupabaseClient | null = null;
 
@@ -14,7 +15,11 @@ export function getSupabaseClient(): SupabaseClient | null {
 
   // Check if admin has configured a custom key in browser storage
   const customUrl = localStorage.getItem('dkr_custom_supabase_url');
-  const customKey = localStorage.getItem('dkr_custom_supabase_key');
+  let customKey = localStorage.getItem('dkr_custom_supabase_key');
+  if (customKey?.trim() === REVOKED_LEGACY_KEY) {
+    localStorage.removeItem('dkr_custom_supabase_key');
+    customKey = null;
+  }
 
   const finalUrl = customUrl?.trim() || DEFAULT_SUPABASE_URL;
   const finalKey = customKey?.trim() || DEFAULT_SUPABASE_ANON_KEY;
@@ -134,11 +139,7 @@ export async function fetchAllProfilesFromSupabase(): Promise<{
       occupation: row.occupation || 'Professional',
       isVerified: Boolean(row.is_verified),
       kycStatus: row.is_verified ? 'approved' : 'pending',
-      photoUrl:
-        row.avatar_url ||
-        (row.gender === 'female'
-          ? 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80'
-          : 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=600&q=80'),
+      photoUrl: row.avatar_url || '',
       registeredDate: row.created_at
         ? new Date(row.created_at).toLocaleDateString('en-IN', {
             day: 'numeric',
@@ -252,6 +253,23 @@ export async function updateProfileVerificationInSupabase(
 export async function deleteProfileFromSupabase(
   id: string
 ): Promise<{ success: boolean; error?: string }> {
+  // Prefer server-side admin endpoint (uses SUPABASE_SECRET_KEY to delete from profiles + auth.users)
+  if (typeof window !== 'undefined') {
+    try {
+      const apiRes = await fetch('/api/admin/delete-user', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id }),
+      });
+      const apiData = await apiRes.json().catch(() => null);
+      if (apiRes.ok && apiData?.success) {
+        return { success: true };
+      }
+    } catch {
+      // Fall through to client-side deletion
+    }
+  }
+
   const supabase = getSupabaseClient();
   if (!supabase) return { success: false, error: 'Supabase client unavailable' };
 

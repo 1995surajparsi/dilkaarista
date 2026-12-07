@@ -107,8 +107,8 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/privacy-policy#data-deletion" className="hover:text-amber-400 transition-colors">
-                  Data Deletion Request
+                <Link href="/delete-account" className="hover:text-amber-400 transition-colors">
+                  Account &amp; Data Deletion
                 </Link>
               </li>
             </ul>
