@@ -10,7 +10,7 @@ const hand = Patrick_Hand({ subsets: ["latin"], weight: "400" });
 
 /* ---------- EDIT YOUR DETAILS HERE ---------- */
 const PASSCODE = "2912"; // 4 digits
-const DATE = { year: 2026, month: 12, day: 29 }; // the day it became official
+const DATE = { year: 2025, month: 12, day: 29 }; // the day it became official
 const PHOTOS = "/ani"; // put 1.jpg to 9.jpg in public/ani/
 const SONG = "/ani/song.mp3";
 const SONG_START = 220; // 3:40
@@ -71,9 +71,8 @@ function Button({ onClick, children, ghost }: { onClick: () => void; children: R
   return (
     <button
       onClick={onClick}
-      className={`lift min-h-12 rounded-full px-8 py-2.5 text-xl font-bold focus-visible:outline focus-visible:outline-4 focus-visible:outline-amber-200 ${
-        ghost ? "border border-rose-100/40 text-rose-50" : "bg-gradient-to-r from-rose-50 to-rose-200 text-[#5c0f27] shadow-lg shadow-black/30"
-      }`}
+      className={`lift min-h-12 rounded-full px-8 py-2.5 text-xl font-bold focus-visible:outline focus-visible:outline-4 focus-visible:outline-amber-200 ${ghost ? "border border-rose-100/40 text-rose-50" : "bg-gradient-to-r from-rose-50 to-rose-200 text-[#5c0f27] shadow-lg shadow-black/30"
+        }`}
     >
       {children}
     </button>
@@ -472,21 +471,18 @@ export default function AniClient() {
           return (
             <div
               key={photo}
-              className={`grid items-center gap-4 sm:gap-10 ${
-                reversed ? "grid-cols-[3fr_2fr]" : "grid-cols-[2fr_3fr]"
-              }`}
+              className={`grid items-center gap-4 sm:gap-10 ${reversed ? "grid-cols-[3fr_2fr]" : "grid-cols-[2fr_3fr]"
+                }`}
             >
               <Photo
                 onOpen={setOpen}
                 n={photo}
-                className={`aspect-square w-full rounded-xl [&_img]:grayscale [&_img]:sepia-[.3] ${
-                  reversed ? "order-2" : ""
-                }`}
+                className={`aspect-square w-full rounded-xl [&_img]:grayscale [&_img]:sepia-[.3] ${reversed ? "order-2" : ""
+                  }`}
               />
               <p
-                className={`text-[clamp(1rem,4.2vw,1.6rem)] leading-relaxed text-rose-100 ${
-                  reversed ? "order-1 text-left" : "text-left"
-                }`}
+                className={`text-[clamp(1rem,4.2vw,1.6rem)] leading-relaxed text-rose-100 ${reversed ? "order-1 text-left" : "text-left"
+                  }`}
               >
                 {text}
               </p>
@@ -518,7 +514,7 @@ export default function AniClient() {
         }}
         onEnded={(e) => {
           e.currentTarget.currentTime = SONG_START;
-          e.currentTarget.play().then(() => fadeIn(e.currentTarget)).catch(() => {});
+          e.currentTarget.play().then(() => fadeIn(e.currentTarget)).catch(() => { });
         }}
       />
       <button
