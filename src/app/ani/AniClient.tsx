@@ -313,22 +313,9 @@ export default function AniClient() {
   }
 
   useEffect(() => {
-    startSong();
-    const onInteract = () => {
-      startSong();
-      if (startedRef.current) {
-        window.removeEventListener("pointerdown", onInteract);
-        window.removeEventListener("keydown", onInteract);
-      }
-    };
-    window.addEventListener("pointerdown", onInteract);
-    window.addEventListener("keydown", onInteract);
     return () => {
-      window.removeEventListener("pointerdown", onInteract);
-      window.removeEventListener("keydown", onInteract);
       if (fadeRef.current) cancelAnimationFrame(fadeRef.current);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   function toggleMute() {
@@ -371,7 +358,14 @@ export default function AniClient() {
       <p className="max-w-md text-2xl italic text-rose-100 sm:text-3xl">
         A little place made just for us
       </p>
-      <Button onClick={() => setPage(1)}>Open</Button>
+      <Button
+        onClick={() => {
+          startSong();
+          setPage(1);
+        }}
+      >
+        Open
+      </Button>
     </>,
 
     wrong ? (
@@ -515,14 +509,12 @@ export default function AniClient() {
       <audio
         ref={audioRef}
         src={SONG}
-        autoPlay
         preload="auto"
         onLoadedMetadata={(e) => {
           if (!seekedRef.current) {
             e.currentTarget.currentTime = SONG_START;
             seekedRef.current = true;
           }
-          startSong();
         }}
         onEnded={(e) => {
           e.currentTarget.currentTime = SONG_START;
