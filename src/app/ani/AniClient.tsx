@@ -97,12 +97,19 @@ const CSS = `
   60% { opacity: 1; }
   100% { opacity: 0; transform: translate3d(var(--x), calc(var(--y) + 90px), 0) rotate(540deg); }
 }
+.rise > .popup { animation: popup 1.8s cubic-bezier(.2,.8,.2,1) .3s both; }
+@keyframes popup {
+  0% { opacity: 0; transform: translateY(70vh) scale(.4); }
+  30% { opacity: 1; }
+  75% { transform: translateY(0) scale(1.1); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
 @media (hover: hover) {
   .lift:hover { transform: translateY(-3px); filter: brightness(1.08); }
   .photo:enabled:hover img { transform: scale(1.08); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .rise > *, .beat { animation: none; }
+  .rise > *, .rise > .popup, .beat { animation: none; }
   .floater, .spark { display: none; }
 }
 `;
@@ -157,6 +164,93 @@ function Crackers() {
       )}
     </>
   );
+}
+
+function Fireworks() {
+  const ref = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = ref.current;
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = canvas.clientWidth * dpr;
+      canvas.height = canvas.clientHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resize();
+    window.addEventListener("resize", resize);
+
+    type Dot = { x: number; y: number; vx: number; vy: number; life: number; color: string; peak?: number };
+    let dots: Dot[] = [];
+    let frame = 0;
+    let last = 0;
+    let wait = 0;
+
+    function tick(time: number) {
+      const step = Math.min((time - (last || time)) / 16.7, 3); // same speed on every screen
+      last = time;
+      const w = canvas!.clientWidth;
+      const h = canvas!.clientHeight;
+
+      // fade old frames to leave glowing trails
+      ctx!.globalCompositeOperation = "destination-out";
+      ctx!.fillStyle = `rgba(0,0,0,${Math.min(0.2 * step, 1)})`;
+      ctx!.fillRect(0, 0, w, h);
+      ctx!.globalCompositeOperation = "lighter";
+
+      wait -= step;
+      if (wait <= 0) {
+        wait = 35 + Math.random() * 25;
+        const peak = h * (0.12 + Math.random() * 0.35);
+        dots.push({
+          x: w * (0.15 + Math.random() * 0.7), y: h, vx: 0,
+          vy: -Math.sqrt(0.24 * (h - peak)), life: 1, peak,
+          color: COLORS[Math.floor(Math.random() * COLORS.length)],
+        });
+      }
+
+      const born: Dot[] = [];
+      for (const d of dots) {
+        d.x += d.vx * step;
+        d.y += d.vy * step;
+        d.vy += (d.peak !== undefined ? 0.12 : 0.04) * step;
+        if (d.peak !== undefined) {
+          if (d.vy >= -1) {
+            d.life = 0;
+            const power = Math.min(w, 700) / 110;
+            for (let i = 0; i < 60; i++) {
+              const a = (i / 60) * Math.PI * 2;
+              const v = power * (i % 3 === 0 ? 0.5 : 0.8 + Math.random() * 0.2);
+              born.push({ x: d.x, y: d.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, color: d.color });
+            }
+          }
+        } else {
+          d.vx *= 0.97 ** step;
+          d.vy *= 0.97 ** step;
+          d.life -= 0.014 * step;
+        }
+        ctx!.globalAlpha = Math.max(d.life, 0);
+        ctx!.fillStyle = d.color;
+        ctx!.beginPath();
+        ctx!.arc(d.x, d.y, 2.2, 0, Math.PI * 2);
+        ctx!.fill();
+      }
+      ctx!.globalAlpha = 1;
+      dots = dots.filter((d) => d.life > 0).concat(born);
+      frame = requestAnimationFrame(tick);
+    }
+    frame = requestAnimationFrame(tick);
+
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("resize", resize);
+    };
+  }, []);
+
+  return <canvas ref={ref} aria-hidden className="pointer-events-none fixed inset-0 h-full w-full" />;
 }
 
 export default function AniClient() {
@@ -309,6 +403,12 @@ export default function AniClient() {
         </div>
       </div>
     </div>,
+
+    <>
+      <h1 className={`popup ${script.className} text-[clamp(3.5rem,14vw,9rem)] leading-[1.15] text-balance [text-shadow:0_0_30px_rgba(253,164,175,.7)]`}>
+        Happy Anniversary to Us
+      </h1>
+    </>,
   ];
 
   return (
@@ -354,7 +454,8 @@ export default function AniClient() {
           </div>
         </nav>
       )}
-      {page === pages.length - 1 && <Crackers />}
+      {page === pages.length - 2 && <Crackers />}
+      {page === pages.length - 1 && <Fireworks />}
       {open !== null && (
         <div
           role="dialog"
