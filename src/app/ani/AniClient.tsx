@@ -276,6 +276,7 @@ export default function AniClient() {
   const [muted, setMuted] = useState(false);
   const audioRef = useRef<HTMLAudioElement>(null);
   const startedRef = useRef(false);
+  const seekedRef = useRef(false);
   const fadeRef = useRef<number | null>(null);
 
   function fadeIn(audio: HTMLAudioElement) {
@@ -294,8 +295,9 @@ export default function AniClient() {
   function startSong() {
     const audio = audioRef.current;
     if (!audio || startedRef.current) return;
-    if (audio.readyState >= 1 && audio.currentTime < SONG_START) {
+    if (audio.readyState >= 1 && !seekedRef.current) {
       audio.currentTime = SONG_START;
+      seekedRef.current = true;
     }
     audio.muted = muted;
     audio.volume = 0.15;
@@ -513,9 +515,14 @@ export default function AniClient() {
       <audio
         ref={audioRef}
         src={SONG}
+        autoPlay
         preload="auto"
         onLoadedMetadata={(e) => {
-          if (!startedRef.current) e.currentTarget.currentTime = SONG_START;
+          if (!seekedRef.current) {
+            e.currentTarget.currentTime = SONG_START;
+            seekedRef.current = true;
+          }
+          startSong();
         }}
         onEnded={(e) => {
           e.currentTarget.currentTime = SONG_START;
