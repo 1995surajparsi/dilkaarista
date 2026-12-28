@@ -14,7 +14,7 @@ const DATE = { year: 2026, month: 12, day: 29 }; // the day it became official
 const PHOTOS = "/ani"; // put 1.jpg to 9.jpg in public/ani/
 const SONG = "/ani/song.mp3";
 const SONG_START = 220; // 3:40
-const FADE_MS = 3500;
+const FADE_MS = 800;
 const NOTE =
   "You are the best thing that has happened to me. I am so happy to have you in my life.";
 const LETTER = [
@@ -280,11 +280,11 @@ export default function AniClient() {
 
   function fadeIn(audio: HTMLAudioElement) {
     if (fadeRef.current) cancelAnimationFrame(fadeRef.current);
-    audio.volume = 0;
+    audio.volume = 0.15;
     const t0 = performance.now();
     const step = (now: number) => {
       const p = Math.min((now - t0) / FADE_MS, 1);
-      audio.volume = p;
+      audio.volume = 0.15 + 0.85 * p;
       if (p < 1) fadeRef.current = requestAnimationFrame(step);
       else fadeRef.current = null;
     };
@@ -298,7 +298,7 @@ export default function AniClient() {
       audio.currentTime = SONG_START;
     }
     audio.muted = muted;
-    audio.volume = 0;
+    audio.volume = 0.15;
     audio
       .play()
       .then(() => {
