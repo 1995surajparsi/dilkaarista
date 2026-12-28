@@ -9,9 +9,12 @@ const body = Cormorant_Garamond({ subsets: ["latin"], weight: ["500", "700"] });
 const hand = Patrick_Hand({ subsets: ["latin"], weight: "400" });
 
 /* ---------- EDIT YOUR DETAILS HERE ---------- */
-const PASSCODE = "2503"; // 4 digits
-const DATE = { year: 2026, month: 3, day: 25 }; // the day it became official
-const PHOTOS = "/ani"; // put 1.jpg to 8.jpg in public/ani/
+const PASSCODE = "2912"; // 4 digits
+const DATE = { year: 2026, month: 12, day: 29 }; // the day it became official
+const PHOTOS = "/ani"; // put 1.jpg to 9.jpg in public/ani/
+const SONG = "/ani/song.mp3";
+const SONG_START = 220; // 3:40
+const FADE_MS = 3500;
 const NOTE =
   "You are the best thing that has happened to me. I am so happy to have you in my life.";
 const LETTER = [
@@ -20,11 +23,23 @@ const LETTER = [
   "Thank you for choosing me, for listening, and for showing up even when you are tired.",
   "I can't wait for every laugh still to come.",
 ];
-const BLUE_NOTE =
-  "happy anniversary, my love. i’m truly grateful for every moment we’ve shared together and for all the memories we’ve created along the way. thank you for loving me, supporting me, and staying by my side through everything we’ve been through. having you in my life is something i’ll always be thankful for. you’re not only the person i love, but also my comfort, my happiness, and my favorite person. i hope we continue to grow together, create more beautiful memories, and always choose each other no matter what the future brings. and no matter how much time passes, my heart will always find its way back to you. i love you, forever and always. <3";
+const BLUE_NOTE_BLOCKS = [
+  {
+    photo: 7,
+    text: "happy anniversary, my love. i’m truly grateful for every moment we’ve shared together and for all the memories we’ve created along the way. thank you for loving me, supporting me, and staying by my side through everything we’ve been through.",
+  },
+  {
+    photo: 8,
+    text: "having you in my life is something i’ll always be thankful for. you’re not only the person i love, but also my comfort, my happiness, and my favorite person.",
+  },
+  {
+    photo: 9,
+    text: "i hope we continue to grow together, create more beautiful memories, and always choose each other no matter what the future brings. and no matter how much time passes, my heart will always find its way back to you. i love you, forever and always. <3",
+  },
+];
 /* -------------------------------------------- */
 
-function Photo({ n, className = "", onOpen }: { n: number; className?: string; onOpen: (n: number) => void }) {
+function Photo({ n, className = "", contain = false, onOpen }: { n: number; className?: string; contain?: boolean; onOpen: (n: number) => void }) {
   const [missing, setMissing] = useState(false);
   return (
     <button
@@ -32,7 +47,7 @@ function Photo({ n, className = "", onOpen }: { n: number; className?: string; o
       disabled={missing}
       onClick={() => onOpen(n)}
       aria-label={`View memory ${n}`}
-      className={`photo relative flex items-center justify-center overflow-hidden bg-gradient-to-br from-rose-100 to-rose-200 ${className}`}
+      className={`photo relative flex items-center justify-center overflow-hidden ${contain ? "" : "bg-gradient-to-br from-rose-100 to-rose-200"} ${className}`}
     >
       {missing ? (
         <span className="text-sm text-[#7a1633]">{n}.jpg</span>
@@ -41,7 +56,7 @@ function Photo({ n, className = "", onOpen }: { n: number; className?: string; o
         <img
           src={`${PHOTOS}/${n}.jpg`}
           alt={`Our memory ${n}`}
-          className="h-full w-full object-cover"
+          className={contain ? "max-h-[42dvh] w-auto max-w-full object-contain" : "h-full w-full object-cover"}
           ref={(el) => {
             if (el?.complete && el.naturalWidth === 0) setMissing(true);
           }}
@@ -258,6 +273,70 @@ export default function AniClient() {
   const [code, setCode] = useState("");
   const [wrong, setWrong] = useState(false);
   const [open, setOpen] = useState<number | null>(null);
+  const [muted, setMuted] = useState(false);
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const startedRef = useRef(false);
+  const fadeRef = useRef<number | null>(null);
+
+  function fadeIn(audio: HTMLAudioElement) {
+    if (fadeRef.current) cancelAnimationFrame(fadeRef.current);
+    audio.volume = 0;
+    const t0 = performance.now();
+    const step = (now: number) => {
+      const p = Math.min((now - t0) / FADE_MS, 1);
+      audio.volume = p;
+      if (p < 1) fadeRef.current = requestAnimationFrame(step);
+      else fadeRef.current = null;
+    };
+    fadeRef.current = requestAnimationFrame(step);
+  }
+
+  function startSong() {
+    const audio = audioRef.current;
+    if (!audio || startedRef.current) return;
+    if (audio.readyState >= 1 && audio.currentTime < SONG_START) {
+      audio.currentTime = SONG_START;
+    }
+    audio.muted = muted;
+    audio.volume = 0;
+    audio
+      .play()
+      .then(() => {
+        startedRef.current = true;
+        fadeIn(audio);
+      })
+      .catch(() => {
+        // Browser blocked unmuted autoplay; will start on first interaction
+      });
+  }
+
+  useEffect(() => {
+    startSong();
+    const onInteract = () => {
+      startSong();
+      if (startedRef.current) {
+        window.removeEventListener("pointerdown", onInteract);
+        window.removeEventListener("keydown", onInteract);
+      }
+    };
+    window.addEventListener("pointerdown", onInteract);
+    window.addEventListener("keydown", onInteract);
+    return () => {
+      window.removeEventListener("pointerdown", onInteract);
+      window.removeEventListener("keydown", onInteract);
+      if (fadeRef.current) cancelAnimationFrame(fadeRef.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function toggleMute() {
+    const next = !muted;
+    setMuted(next);
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.muted = next;
+    if (!startedRef.current) startSong();
+  }
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -345,7 +424,7 @@ export default function AniClient() {
     <div className={split}>
       <div className="w-full space-y-6">
         <h1 className={title}>The day it became official</h1>
-        <Photo onOpen={setOpen} n={1} className="aspect-[4/3] w-full rounded-t-full shadow-2xl shadow-black/40" />
+        <Photo onOpen={setOpen} n={1} contain className="mx-auto rounded-2xl shadow-2xl shadow-black/40" />
       </div>
       <div className="w-full max-w-sm">
         <p className={`${script.className} text-5xl`}>{monthName} {year}</p>
@@ -362,7 +441,7 @@ export default function AniClient() {
     </div>,
 
     <div className={split}>
-      <Photo onOpen={setOpen} n={5} className="aspect-[3/4] w-[min(100%,24rem,45dvh)] rounded-full ring-1 ring-rose-200/60 shadow-2xl shadow-black/50" />
+      <Photo onOpen={setOpen} n={2} className="aspect-[3/4] w-[min(100%,24rem,45dvh)] rounded-full ring-1 ring-rose-200/60 shadow-2xl shadow-black/50" />
       <div className="space-y-5">
         <h1 className={title}>Always and forever</h1>
         <p className="text-2xl leading-relaxed text-rose-100 sm:text-3xl">{NOTE}</p>
@@ -373,7 +452,7 @@ export default function AniClient() {
     <>
       <h1 className={title}>Little moments</h1>
       <div className="grid w-full grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
-        {[6, 7, 8, 1].map((n, i) => (
+        {[3, 4, 5, 6].map((n, i) => (
           <div key={n} className={`lift bg-rose-50 p-2 pb-8 shadow-2xl shadow-black/40 sm:p-3 sm:pb-12 ${i % 2 ? "rotate-2 lg:translate-y-6" : "-rotate-2"}`}>
             <Photo onOpen={setOpen} n={n} className="aspect-square w-full" />
           </div>
@@ -389,18 +468,36 @@ export default function AniClient() {
       </div>
     </>,
 
-    <div className={`${hand.className} w-full max-w-3xl`}>
+    <div key="anniversary-note" className={`${hand.className} w-full max-w-3xl`}>
       <h1 className={title}>★ Happy anniversary !</h1>
-      <div className="mt-6 grid grid-cols-[2fr_3fr] items-center gap-4 sm:gap-10">
-        <div className="space-y-3 sm:space-y-5">
-          {[9, 10, 11].map((n) => (
-            <Photo key={n} onOpen={setOpen} n={n} className="aspect-square w-full rounded-xl [&_img]:grayscale [&_img]:sepia-[.3]" />
-          ))}
-        </div>
-        <div>
-          <p className="text-[clamp(1rem,4.2vw,1.6rem)] leading-relaxed text-rose-100">{BLUE_NOTE}</p>
-          <p aria-hidden className="mt-3 text-3xl">★</p>
-        </div>
+      <div className="mt-6 space-y-6 sm:space-y-10">
+        {BLUE_NOTE_BLOCKS.map(({ photo, text }, i) => {
+          const reversed = i % 2 === 1;
+          return (
+            <div
+              key={photo}
+              className={`grid items-center gap-4 sm:gap-10 ${
+                reversed ? "grid-cols-[3fr_2fr]" : "grid-cols-[2fr_3fr]"
+              }`}
+            >
+              <Photo
+                onOpen={setOpen}
+                n={photo}
+                className={`aspect-square w-full rounded-xl [&_img]:grayscale [&_img]:sepia-[.3] ${
+                  reversed ? "order-2" : ""
+                }`}
+              />
+              <p
+                className={`text-[clamp(1rem,4.2vw,1.6rem)] leading-relaxed text-rose-100 ${
+                  reversed ? "order-1 text-left" : "text-left"
+                }`}
+              >
+                {text}
+              </p>
+            </div>
+          );
+        })}
+        <p aria-hidden className="text-3xl">★</p>
       </div>
     </div>,
 
@@ -413,6 +510,26 @@ export default function AniClient() {
 
   return (
     <main className={`${body.className} bg-[radial-gradient(ellipse_at_top,#9b2449_0%,#5c0f27_45%,#230511_100%)] text-rose-50 relative flex min-h-[100dvh] flex-col overflow-x-clip text-center`}>
+      <audio
+        ref={audioRef}
+        src={SONG}
+        preload="auto"
+        onLoadedMetadata={(e) => {
+          if (!startedRef.current) e.currentTarget.currentTime = SONG_START;
+        }}
+        onEnded={(e) => {
+          e.currentTarget.currentTime = SONG_START;
+          e.currentTarget.play().then(() => fadeIn(e.currentTarget)).catch(() => {});
+        }}
+      />
+      <button
+        type="button"
+        onClick={toggleMute}
+        aria-label={muted ? "Unmute music" : "Mute music"}
+        className="lift fixed top-4 right-4 z-20 flex h-11 w-11 items-center justify-center rounded-full border border-rose-100/30 bg-white/10 text-lg text-rose-50 shadow-lg shadow-black/20 backdrop-blur-sm focus-visible:outline focus-visible:outline-4 focus-visible:outline-amber-200"
+      >
+        {muted ? "🔇" : "🔊"}
+      </button>
       <style>{CSS}</style>
       <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden">
         {FLOATERS.map((f, i) => (
